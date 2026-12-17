@@ -1,0 +1,30 @@
+services:
+
+  backend:                          # Python API + SQLite database
+    build: ./backend                # image built from backend/Dockerfile
+    container_name: lf-backend
+    environment:
+      DB_PATH: /data/lostfound.db
+    volumes:
+      - db_data:/data               # database lives in a volume (survives restarts)
+    ports:
+      - "8000:8000"                 # API (optional, handy for testing)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  frontend:                         # Nginx serving the HTML pages
+    build: ./frontend
+    container_name: lf-frontend
+    ports:
+      - "8080:80"                   # your computer : container
+    depends_on:
+      backend:
+        condition: service_healthy  # start after the backend is ready
+    restart: unless-stopped
+
+volumes:
+  db_data:
