@@ -1,10 +1,11 @@
+
 name: Python CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
 
 permissions:
   contents: read
@@ -12,14 +13,29 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install pytest
-        run: pip install pytest
-      - name: Run tests
-        run: pytest
+
+      - name: Install dependencies
+        run: |
+          pip install fastapi uvicorn httpx pytest pytest-playwright
+          playwright install --with-deps chromium
+
+      - name: Run Unit Tests
+        run: pytest test_lost_and_found.py -v
+
+      - name: Run API Integration Tests
+        run: pytest test_api.py -v
+
+      - name: Start server and Run UI Tests
+        run: |
+          uvicorn api:app --host 127.0.0.1 --port 8000 &
+          sleep 3
+          pytest test_ui.py -v
